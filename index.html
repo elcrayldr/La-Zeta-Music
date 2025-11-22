@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>La Zeta Music</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2b1745" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      background: #090814;
+      color: #f5f5ff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 14px 16px 10px;
+      background: linear-gradient(120deg, #221133, #351a55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: max(14px, env(safe-area-inset-top, 14px));
+    }
+    header h1 {
+      font-size: 18px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    header span.badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 10px calc(80px + env(safe-area-inset-bottom, 0px));
+      gap: 10px;
+    }
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+    .filters input {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: none;
+      background: #181226;
+      color: #fff;
+      font-size: 13px;
+    }
+    .filters select {
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: none;
+      background: #181226;
+      color: #fff;
+      font-size: 13px;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      flex: 1;
+    }
+    @media (max-width: 768px) {
+      .board {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+      .column {
+        min-width: 220px;
+      }
+    }
+    .column {
+      background: #120d1f;
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      max-height: 100%;
+    }
+    .column-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      padding: 0 2px 2px;
+    }
+    .column-header h2 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.8;
+    }
+    .column-header span.count {
+      font-size: 11px;
+      opacity: 0.7;
+    }
+    .column-body {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 2px;
+    }
+    .card {
+      border-radius: 12px;
+      padding: 8px 9px;
+      background: #1a1329;
+      border: 1px solid rgba(255,255,255,0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .card.high { box-shadow: 0 0 0 1px rgba(255,80,80,0.4); }
+    .card.medium { box-shadow: 0 0 0 1px rgba(255,198,80,0.3); }
+    .card.low { box-shadow: 0 0 0 1px rgba(86,227,154,0.3); }
+
+    .card-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .card-title {
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .card-sub {
+      font-size: 11px;
+      opacity: 0.8;
+    }
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .tag {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      font-size: 10px;
+      opacity: 0.9;
+    }
+    .tag.deadline { background: rgba(117,153,255,0.18); }
+    .tag.overdue { background: rgba(255,90,90,0.28); }
+    .tag.soon { background: rgba(255,198,80,0.22); }
+    .tag.type { background: rgba(158,120,255,0.25); }
+    .tag.priority-high { background: rgba(255,80,80,0.38); }
+    .tag.priority-medium { background: rgba(255,198,80,0.35); }
+    .tag.priority-low { background: rgba(86,227,154,0.3); }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 2px;
+      font-size: 10px;
+      opacity: 0.8;
+    }
+
+    .empty-state {
+      font-size: 11px;
+      opacity: 0.6;
+      padding: 4px;
+    }
+
+    .fab {
+      position: fixed;
+      right: 16px;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      width: 52px;
+      height: 52px;
+      border-radius: 26px;
+      border: none;
+      background: radial-gradient(circle at 0 0, #a855f7, #4f46e5);
+      color: #fff;
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.65);
+      cursor: pointer;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+    .modal {
+      width: min(480px, 100% - 32px);
+      max-height: calc(100vh - 60px);
+      background: #120d1f;
+      border-radius: 18px;
+      padding: 14px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h2 {
+      font-size: 16px;
+    }
+    .modal-close {
+      border: none;
+      background: transparent;
+      color: #fff;
+      font-size: 20px;
+      opacity: 0.7;
+      cursor: pointer;
+    }
+    .modal-body {
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 6px;
+    }
+    .form-row label {
+      font-size: 11px;
+      opacity: 0.8;
+    }
+    .form-row input,
+    .form-row select,
+    .form-row textarea {
+      border-radius: 999px;
+      border: none;
+      font-size: 13px;
+      padding: 7px 9px;
+      background: #181226;
+      color: #fff;
+    }
+    .form-row textarea {
+      border-radius: 12px;
+      resize: vertical;
+      min-height: 60px;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .btn {
+      border-radius: 999px;
+      border: none;
+      padding: 7px 14px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: transparent;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+    .btn-primary {
+      background: linear-gradient(120deg, #6366f1, #a855f7);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>La Zeta Music</h1>
+      <div style="font-size:11px;opacity:0.7;margin-top:2px;">Gestor rápido de proyectos de estudio</div>
+    </div>
+    <span class="badge">Offline ready</span>
+  </header>
+
+  <main>
+    <div class="filters">
+      <input id="searchInput" type="search" placeholder="Buscar por cliente o proyecto..." />
+      <select id="typeFilter">
+        <option value="">Todo</option>
+        <option value="grabacion">Grabación</option>
+        <option value="mezcla">Mezcla</option>
+        <option value="master">Máster</option>
+        <option value="produccion">Producción</option>
+        <option value="composicion">Composición</option>
+        <option value="revision">Revisión</option>
+      </select>
+    </div>
+
+    <div class="board">
+      <section class="column" data-state="pendiente">
+        <div class="column-header">
+          <h2>Pendiente</h2>
+          <span class="count" id="count-pendiente">0</span>
+        </div>
+        <div class="column-body" id="col-pendiente"></div>
+      </section>
+
+      <section class="column" data-state="proceso">
+        <div class="column-header">
+          <h2>En proceso</h2>
+          <span class="count" id="count-proceso">0</span>
+        </div>
+        <div class="column-body" id="col-proceso"></div>
+      </section>
+
+      <section class="column" data-state="entregado">
+        <div class="column-header">
+          <h2>Entregado</h2>
+          <span class="count" id="count-entregado">0</span>
+        </div>
+        <div class="column-body" id="col-entregado"></div>
+      </section>
+    </div>
+  </main>
+
+  <button class="fab" id="fab">+</button>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Nuevo proyecto</h2>
+        <button class="modal-close" id="modalClose">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="projectForm">
+          <input type="hidden" id="projectId" />
+          <div class="form-row">
+            <label for="cliente">Cliente / Artista</label>
+            <input id="cliente" required />
+          </div>
+          <div class="form-row">
+            <label for="nombre">Nombre del proyecto / tema</label>
+            <input id="nombre" required />
+          </div>
+
+          <div class="form-grid">
+            <div class="form-row">
+              <label for="tipo">Tipo de trabajo</label>
+              <select id="tipo">
+                <option value="grabacion">Grabación</option>
+                <option value="mezcla">Mezcla</option>
+                <option value="master">Máster</option>
+                <option value="produccion">Producción</option>
+                <option value="composicion">Composición</option>
+                <option value="revision">Revisión</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="estado">Estado</label>
+              <select id="estado">
+                <option value="pendiente">Pendiente</option>
+                <option value="proceso">En proceso</option>
+                <option value="entregado">Entregado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-row">
+              <label for="deadline">Fecha límite</label>
+              <input id="deadline" type="date" />
+            </div>
+            <div class="form-row">
+              <label for="presupuesto">Presupuesto (€)</label>
+              <input id="presupuesto" type="number" min="0" step="1" />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-row">
+              <label for="prioridad">Prioridad</label>
+              <select id="prioridad">
+                <option value="alta">Alta</option>
+                <option value="media" selected>Media</option>
+                <option value="baja">Baja</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="bpm">BPM / Tonalidad</label>
+              <input id="bpm" placeholder="Ej: 97 BPM / C# menor" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label for="plugins">Plugins / presets</label>
+            <input id="plugins" placeholder="Ej: Autotune, CLA-2A..." />
+          </div>
+
+          <div class="form-row">
+            <label for="link">Link a archivos (Drive, WeTransfer...)</label>
+            <input id="link" type="url" placeholder="https://..." />
+          </div>
+
+          <div class="form-row">
+            <label for="notas">Notas rápidas</label>
+            <textarea id="notas" placeholder="Indicaciones del cliente, referencias, etc."></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelBtn">Cancelar</button>
+        <button class="btn btn-primary" id="saveBtn">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'la_zeta_music_projects_v1';
+    let projects = [];
+
+    function loadProjects() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        projects = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        projects = [];
+      }
+    }
+
+    function saveProjects() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+    }
+
+    function daysDiffFromToday(dateStr) {
+      if (!dateStr) return null;
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      const d = new Date(dateStr + 'T00:00:00');
+      if (isNaN(d.getTime())) return null;
+      const diffMs = d - today;
+      return Math.round(diffMs / (1000 * 60 * 60 * 24));
+    }
+
+    function renderBoard() {
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const typeFilter = document.getElementById('typeFilter').value;
+
+      const cols = {
+        pendiente: document.getElementById('col-pendiente'),
+        proceso: document.getElementById('col-proceso'),
+        entregado: document.getElementById('col-entregado'),
+      };
+      Object.values(cols).forEach(col => col.innerHTML = '');
+
+      const counts = { pendiente: 0, proceso: 0, entregado: 0 };
+
+      projects.forEach(p => {
+        const text = (p.cliente + ' ' + p.nombre).toLowerCase();
+        if (search && !text.includes(search)) return;
+        if (typeFilter && p.tipo !== typeFilter) return;
+
+        const days = daysDiffFromToday(p.deadline || '');
+
+        const card = document.createElement('article');
+        card.classList.add('card');
+        if (p.prioridad === 'alta') card.classList.add('high');
+        else if (p.prioridad === 'media') card.classList.add('medium');
+        else card.classList.add('low');
+
+        card.addEventListener('click', () => openModal(p.id));
+
+        const main = document.createElement('div');
+        main.className = 'card-main';
+
+        const title = document.createElement('div');
+        title.className = 'card-title';
+        title.textContent = p.nombre || 'Sin título';
+
+        const sub = document.createElement('div');
+        sub.className = 'card-sub';
+        sub.textContent = p.cliente || 'Sin cliente';
+
+        main.appendChild(title);
+        main.appendChild(sub);
+
+        const tags = document.createElement('div');
+        tags.className = 'card-tags';
+
+        if (p.tipo) {
+          const t = document.createElement('span');
+          t.className = 'tag type';
+          const map = {
+            grabacion: 'Grabación',
+            mezcla: 'Mezcla',
+            master: 'Máster',
+            produccion: 'Producción',
+            composicion: 'Composición',
+            revision: 'Revisión'
+          };
+          t.textContent = map[p.tipo] || p.tipo;
+          tags.appendChild(t);
+        }
+
+        if (p.prioridad) {
+          const tp = document.createElement('span');
+          tp.className = 'tag';
+          if (p.prioridad === 'alta') { tp.classList.add('priority-high'); tp.textContent = '🔥 Alta'; }
+          else if (p.prioridad === 'media') { tp.classList.add('priority-medium'); tp.textContent = '⚪ Media'; }
+          else { tp.classList.add('priority-low'); tp.textContent = '🧊 Baja'; }
+          tags.appendChild(tp);
+        }
+
+        if (p.deadline) {
+          const dl = document.createElement('span');
+          dl.className = 'tag deadline';
+          dl.textContent = p.deadline.split('-').reverse().join('/');
+          if (days !== null) {
+            if (days < 0) {
+              dl.classList.add('overdue');
+              dl.textContent += ' · ⚠ Vencido';
+            } else if (days <= 2) {
+              dl.classList.add('soon');
+              dl.textContent += ' · ⏰ < 2 días';
+            }
+          }
+          tags.appendChild(dl);
+        }
+
+        main.appendChild(tags);
+
+        const footer = document.createElement('div');
+        footer.className = 'card-footer';
+
+        const left = document.createElement('span');
+        left.textContent = p.bpm || '';
+        const right = document.createElement('span');
+        right.textContent = p.presupuesto ? (p.presupuesto + ' €') : '';
+
+        footer.appendChild(left);
+        footer.appendChild(right);
+
+        card.appendChild(main);
+        card.appendChild(footer);
+
+        const col = cols[p.estado] || cols.pendiente;
+        col.appendChild(card);
+        counts[p.estado] = (counts[p.estado] || 0) + 1;
+      });
+
+      ['pendiente','proceso','entregado'].forEach(s => {
+        document.getElementById('count-' + s).textContent = counts[s] || 0;
+        const colBody = document.getElementById('col-' + s);
+        if (!colBody.innerHTML.trim()) {
+          const div = document.createElement('div');
+          div.className = 'empty-state';
+          div.textContent = 'Nada aquí aún.';
+          colBody.appendChild(div);
+        }
+      });
+    }
+
+    function resetForm() {
+      document.getElementById('projectId').value = '';
+      document.getElementById('cliente').value = '';
+      document.getElementById('nombre').value = '';
+      document.getElementById('tipo').value = 'grabacion';
+      document.getElementById('estado').value = 'pendiente';
+      document.getElementById('deadline').value = '';
+      document.getElementById('presupuesto').value = '';
+      document.getElementById('prioridad').value = 'media';
+      document.getElementById('bpm').value = '';
+      document.getElementById('plugins').value = '';
+      document.getElementById('link').value = '';
+      document.getElementById('notas').value = '';
+    }
+
+    function openModal(id) {
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.style.display = 'flex';
+      const title = document.getElementById('modalTitle');
+      if (!id) {
+        title.textContent = 'Nuevo proyecto';
+        resetForm();
+      } else {
+        title.textContent = 'Editar proyecto';
+        const p = projects.find(pr => pr.id === id);
+        if (!p) return;
+        document.getElementById('projectId').value = p.id;
+        document.getElementById('cliente').value = p.cliente || '';
+        document.getElementById('nombre').value = p.nombre || '';
+        document.getElementById('tipo').value = p.tipo || 'grabacion';
+        document.getElementById('estado').value = p.estado || 'pendiente';
+        document.getElementById('deadline').value = p.deadline || '';
+        document.getElementById('presupuesto').value = p.presupuesto || '';
+        document.getElementById('prioridad').value = p.prioridad || 'media';
+        document.getElementById('bpm').value = p.bpm || '';
+        document.getElementById('plugins').value = p.plugins || '';
+        document.getElementById('link').value = p.link || '';
+        document.getElementById('notas').value = p.notas || '';
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').style.display = 'none';
+    }
+
+    function handleSave() {
+      const id = document.getElementById('projectId').value || Date.now().toString();
+      const nuevo = {
+        id,
+        cliente: document.getElementById('cliente').value.trim(),
+        nombre: document.getElementById('nombre').value.trim(),
+        tipo: document.getElementById('tipo').value,
+        estado: document.getElementById('estado').value,
+        deadline: document.getElementById('deadline').value,
+        presupuesto: document.getElementById('presupuesto').value,
+        prioridad: document.getElementById('prioridad').value,
+        bpm: document.getElementById('bpm').value.trim(),
+        plugins: document.getElementById('plugins').value.trim(),
+        link: document.getElementById('link').value.trim(),
+        notas: document.getElementById('notas').value.trim(),
+      };
+      const idx = projects.findIndex(p => p.id === id);
+      if (idx >= 0) projects[idx] = nuevo;
+      else projects.push(nuevo);
+      saveProjects();
+      renderBoard();
+      closeModal();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadProjects();
+      renderBoard();
+
+      document.getElementById('fab').addEventListener('click', () => openModal(null));
+      document.getElementById('modalClose').addEventListener('click', closeModal);
+      document.getElementById('cancelBtn').addEventListener('click', (e) => { e.preventDefault(); closeModal(); });
+      document.getElementById('saveBtn').addEventListener('click', (e) => { e.preventDefault(); handleSave(); });
+      document.getElementById('searchInput').addEventListener('input', renderBoard);
+      document.getElementById('typeFilter').addEventListener('change', renderBoard);
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
